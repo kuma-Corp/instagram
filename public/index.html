@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Instagram投稿文生成</title>
+  <style>
+    body { font-family: sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    textarea { width: 100%; height: 220px; margin-top: 16px; }
+    button { padding: 10px 16px; margin-top: 12px; cursor: pointer; }
+    img { max-width: 100%; margin-top: 16px; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Instagram投稿文生成</h1>
+
+  <input type="file" id="imageInput" accept="image/*" />
+  <br />
+
+  <img id="preview" style="display:none;" />
+
+  <br />
+  <button onclick="generate()">投稿文を生成</button>
+  <button onclick="copyText()">コピー</button>
+
+  <p id="status"></p>
+
+  <textarea id="result" placeholder="ここに生成結果が表示されます"></textarea>
+
+  <script>
+    const imageInput = document.getElementById("imageInput");
+    const preview = document.getElementById("preview");
+    const result = document.getElementById("result");
+    const status = document.getElementById("status");
+
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files[0];
+      if (!file) return;
+
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = "block";
+    });
+
+    async function generate() {
+      const file = imageInput.files[0];
+
+      if (!file) {
+        alert("画像を選択してください");
+        return;
+      }
+
+      status.textContent = "生成中...";
+
+      const formData = new FormData();
+      formData.append("image", file);
+
+      try {
+        const res = await fetch("/generate-instagram-caption", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.detail || data.error || "生成失敗");
+        }
+
+        const text =
+`${data.title}
+
+${data.caption}
+
+${data.hashtags.join(" ")}`;
+
+        result.value = text;
+        status.textContent = "生成完了";
+      } catch (e) {
+        status.textContent = "エラー: " + e.message;
+      }
+    }
+
+    async function copyText() {
+      await navigator.clipboard.writeText(result.value);
+      status.textContent = "コピーしました";
+    }
+  </script>
+</body>
+</html>
